@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Class PT Market</title>
+<style>
+@font-face { font-family:"Keifont"; src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2107@1.1/keifont.woff") format("woff"); }
+:root{--bg:#000;--panel:#0f0f0f;--muted:#666;--accent:#fff;--button:#2b2b2b;--button-hover:#444;--item-bg:#121212;}
+html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--accent);font-family:"Keifont","Yu Gothic","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;font-size:20px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+.wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px;box-sizing:border-box;}
+.panel{width:900px;max-width:95%;background:var(--panel);border-radius:18px;padding:48px;box-sizing:border-box;box-shadow:0 8px 40px rgba(255,255,255,0.03);text-align:center;}
+h1{ font-size:42px;margin:0 0 16px 0; }
+.subtitle{ color:var(--muted); margin-bottom:24px; font-size:18px; }
+.page { display:none; }
+.visible { display:block; }
+input, textarea, select { width:640px; max-width:92%; padding:14px 16px; border-radius:10px; border:1px solid #222; background:#0b0b0b; color:var(--accent); margin:12px 0; box-sizing:border-box; font-size:20px; }
+textarea { min-height:140px; resize:vertical; }
+.controls { margin-top:18px; display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+button { background:var(--button); color:var(--accent); border:none; padding:14px 28px; border-radius:12px; cursor:pointer; font-size:20px; min-width:180px; transition:background .12s ease; }
+button:hover{ background:var(--button-hover); }
+.item{ background:var(--item-bg); border-radius:12px; padding:20px; margin:18px auto; text-align:left; width:760px; max-width:92%; box-sizing:border-box; border:1px solid #222; cursor:pointer;}
+.item h3{ margin:0 0 8px 0; font-size:22px; }
+.item .meta{ color:var(--muted); margin-bottom:10px; }
+.small{ font-size:15px; color:var(--muted); margin-top:8px; }
+select{ font-size:18px; padding:12px; }
+@media (max-width:760px){ h1{ font-size:32px; } input, textarea, select{ width:92%; } .panel{ padding:28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="panel">
+<h1>Class PT Market</h1>
+<div class="subtitle">授業内でPTを使って情報を売買するミニマーケット</div>
+
+<div id="page-login" class="page visible">
+<input id="login_id" placeholder="ユーザーID (8桁)">
+<input id="login_pw" type="password" placeholder="パスワード">
+<div class="controls">
+<button onclick="handleLogin()">ログイン</button>
+<button onclick="goRegister()">新規登録</button>
+</div>
+<div id="login_msg" class="small"></div>
+</div>
+
+<div id="page-register" class="page">
+<input id="reg_id" placeholder="ユーザーID（8桁）">
+<input id="reg_pw" type="password" placeholder="パスワード">
+<div class="controls">
+<button onclick="handleRegister()">登録する（初期PT 200）</button>
+<button onclick="showPage('page-login')">戻る</button>
+</div>
+<div id="reg_msg" class="small"></div>
+</div>
+
+<div id="page-home" class="page">
+<div id="home_header">
+<div style="font-size:22px;margin-bottom:8px;">ようこそ、<b id="home_user"></b> さん</div>
+<div style="font-size:24px;margin-bottom:14px;"><b id="home_pt"></b> PT</div>
+</div>
+<div class="controls">
+<button onclick="showPage('page-buy')">🛒 買う</button>
+<button onclick="showPage('page-sell')">📤 売る</button>
+<button onclick="logout()">ログアウト</button>
+</div>
+<div id="admin_area" style="margin-top:22px;"></div>
+<div class="small">（サイトは localStorage に保存されます）</div>
+</div>
+
+<div id="page-buy" class="page">
+<div style="font-size:22px;margin-bottom:12px;">出品一覧</div>
+<input id="buy_search" placeholder="商品名・ユーザーIDで検索" oninput="renderBuyList()">
+<div id="buy_list_container"></div>
+<div class="controls">
+<button onclick="showPage('page-home')">ホームへ戻る</button>
+</div>
+</div>
+
+<div id="page-sell" class="page">
+<div style="font-size:22px;margin-bottom:12px;">出品する</div>
+<input id="sell_title" placeholder="タイトル">
+<textarea id="sell_detail" placeholder="説明（購入後に表示）"></textarea>
+<input id="sell_price" placeholder="価格 (PT)">
+<div class="controls">
+<button onclick="handleSell()">出品する</button>
+<button onclick="showPage('page-home')">ホームへ戻る</button>
+</div>
+<div id="sell_msg" class="small"></div>
+</div>
+
+<div id="page-admin" class="page">
+<div style="font-size:22px;margin-bottom:12px;">管理者メニュー</div>
+<div style="margin-bottom:12px;">
+<select id="admin_user_select"></select>
+</div>
+<input id="admin_new_pt" placeholder="新しいPTを入力">
+<div class="controls">
+<button onclick="adminChangePT()">PT変更</button>
+<button onclick="adminBanUser()">BAN</button>
+<button onclick="showHistory()">購入履歴</button>
+<button onclick="showPage('page-home')">ホームへ戻る</button>
+</div>
+<div id="admin_msg" class="small"></div>
+<div id="history_container" class="small"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+(function init(){
+  if(!localStorage.users) localStorage.users=JSON.stringify({"20140110":{pw:"0810",pt:99999,ban:false}});
+  if(!localStorage.items) localStorage.items=JSON.stringify([]);
+  if(!localStorage.history) localStorage.history=JSON.stringify([]);
+})();
+function showPage(id){document.querySelectorAll('.page').forEach(p=>{p.classList.remove('visible');p.style.display='none';});const el=document.getElementById(id);if(el){el.style.display='block';el.classList.add('visible');}if(id==='page-home') refreshHome();if(id==='page-buy') renderBuyList();if(id==='page-admin') populateAdminUsers();}
+function handleRegister(){const id=(document.getElementById('reg_id').value||'').trim();const pw=(document.getElementById('reg_pw').value||'').trim();const msg=document.getElementById('reg_msg');msg.textContent='';if(!id||id.length!==8){msg.textContent='IDは8文字';return;}if(!pw){msg.textContent='パスワード入力';return;}const users=JSON.parse(localStorage.users);if(users[id]){msg.textContent='ID存在';return;}users[id]={pw:pw,pt:200,ban:false};localStorage.users=JSON.stringify(users);localStorage.currentUser=id;showPage('page-home');}
+function handleLogin(){const id=(document.getElementById('login_id').value||'').trim();const pw=(document.getElementById('login_pw').value||'').trim();const msg=document.getElementById('login_msg');msg.textContent='';const users=JSON.parse(localStorage.users);if(!users[id]||users[id].pw!==pw||users[id].ban){msg.textContent='IDまたはパスワードが違うかBAN';return;}localStorage.currentUser=id;if(id==='20140110') document.getElementById('admin_area').innerHTML='<button onclick="showPage(\'page-admin\')">管理者メニュー</button>'; else document.getElementById('admin_area').innerHTML='';showPage('page-home');}
+function refreshHome(){const id=localStorage.currentUser;if(!id){showPage('page-login');return;}const users=JSON.parse(localStorage.users);if(!users[id]){showPage('page-login');return;}document.getElementById('home_user').innerText=id;document.getElementById('home_pt').innerText=users[id].pt+' PT';}
+function handleSell(){const title=(document.getElementById('sell_title').value||'').trim();const detail=(document.getElementById('sell_detail').value||'').trim();const price=Number(document.getElementById('sell_price').value);const msg=document.getElementById('sell_msg');msg.textContent='';if(!title){msg.textContent='タイトル';return;}if(isNaN(price)||price<=0){msg.textContent='価格';return;}const items=JSON.parse(localStorage.items);items.unshift({title:title,detail:detail,price:price,seller:localStorage.currentUser,createdAt:Date.now(),comments:[],stars:0,soldCount:0,boughtBy:[]});localStorage.items=JSON.stringify(items);msg.textContent='出品';setTimeout(()=>{document.getElementById('sell_title').value='';document.getElementById('sell_detail').value='';document.getElementById('sell_price').value='';showPage('page-home');},700);}
+function renderBuyList(){const container=document.getElementById('buy_list_container');container.innerHTML='';const q=(document.getElementById('buy_search').value||'').toLowerCase();const items=JSON.parse(localStorage.items).filter(it=>it.title.toLowerCase().includes(q)||it.seller.toLowerCase().includes(q));if(items.length===0){container.innerHTML='<div class="small">出品なし</div>';return;}items.forEach((it,idx)=>{const div=document.createElement('div');div.className='item';const detailDisplay=it.boughtBy.includes(localStorage.currentUser)?it.detail:'（購入で詳細閲覧）';div.innerHTML=`<h3>${escapeHtml(it.title)} (${it.stars.toFixed(1)}★)</h3>
+<div class="meta">${detailDisplay}</div>
+<div class="meta">価格:<b>${it.price} PT</b> 出品:${escapeHtml(it.seller)}</div>
+<div style="margin-top:10px;">${it.seller!==localStorage.currentUser?`<button onclick="buyItem(${idx})">購入</button>`:'<span class="small">（自分の出品）</span>'}</div>
+<div><input placeholder="コメント" id="comment_${idx}" style="width:80%"/><button onclick="addComment(${idx})">投稿</button></div>
+<div id="comments_${idx}" class="small">${(it.comments||[]).map(c=>c.user+': '+c.text).join('<br>')}</div>`;container.appendChild(div);});}
+function buyItem(idx){const users=JSON.parse(localStorage.users);const items=JSON.parse(localStorage.items);const buyer=localStorage.currentUser;if(users[buyer].pt<items[idx].price){alert('PT不足');return;}users[buyer].pt-=items[idx].price;users[items[idx].seller].pt+=items[idx].price;items[idx].boughtBy.push(buyer);items[idx].soldCount++;items[idx].stars=Math.min(5,(items[idx].soldCount/5)*5);localStorage.users=JSON.stringify(users);localStorage.items=JSON.stringify(items);const history=JSON.parse(localStorage.history);history.unshift({buyer,buyerPT:users[buyer].pt+items[idx].price,seller:items[idx].seller,item:items[idx].title,price:items[idx].price,time:Date.now()});localStorage.history=JSON.stringify(history);alert('購入');renderBuyList();refreshHome();}
+function addComment(idx){const items=JSON.parse(localStorage.items);const input=document.getElementById('comment_'+idx);const text=(input.value||'').trim();if(!text) return;items[idx].comments.push({user:localStorage.currentUser,text:text});localStorage.items=JSON.stringify(items);renderBuyList();}
+function populateAdminUsers(){if(localStorage.currentUser!=='20140110'){alert('管理者権限なし');showPage('page-login');return;}const users=JSON.parse(localStorage.users);const sel=document.getElementById('admin_user_select');sel.innerHTML='';Object.keys(users).forEach(u=>{const opt=document.createElement('option');opt.value=u;opt.textContent=`${u} — PT:${users[u].pt} ${users[u].ban?'(BAN)':''}`;sel.appendChild(opt);});}
+function adminChangePT(){const users=JSON.parse(localStorage.users);const sel=document.getElementById('admin_user_select');const target=sel.value;const newPt=Number(document.getElementById('admin_new_pt').value);if(!target||isNaN(newPt)){document.getElementById('admin_msg').innerText='入力';return;}users[target].pt=newPt;localStorage.users=JSON.stringify(users);populateAdminUsers();document.getElementById('admin_msg').innerText='変更済';}
+function adminBanUser(){const users=JSON.parse(localStorage.users);const sel=document.getElementById('admin_user_select');const target=sel.value;if(!target){document.getElementById('admin_msg').innerText='ユーザー選択';return;}users[target].ban=true;localStorage.users=JSON.stringify(users);populateAdminUsers();document.getElementById('admin_msg').innerText='BAN';}
+function showHistory(){if(localStorage.currentUser!=='20140110'){alert('管理者権限なし');return;}const hist=JSON.parse(localStorage.history);const container=document.getElementById('history_container');container.innerHTML=hist.map(h=>`購入者:${h.buyer} 販売者:${h.seller} 商品:${h.item} 価格:${h.price} PT 時間:${new Date(h.time).toLocaleString()}`).join('<br>');}
+function logout(){localStorage.removeItem('currentUser');document.getElementById('admin_area').innerHTML='';showPage('page-login');}
+function goRegister(){showPage('page-register');}
+function escapeHtml(s){return s?s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])):'';}
+showPage('page-login');
+</script>
+</body>
+</html>
